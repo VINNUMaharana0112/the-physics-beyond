@@ -4,8 +4,8 @@
   const slug = new URLSearchParams(window.location.search).get('slug');
   if (!root || !slug) return;
   if (!/^[a-z0-9-]+$/.test(projectId || '')) return unavailable('The publishing studio has not been connected yet.');
-  const query = `*[_type in $types && slug.current == $slug && !(_id in path("drafts.**"))][0]{_id,_type,title,"slug":slug.current,description,category,author,publishedAt,body[]{...,_type == "image" => {"url":asset->url,alt}},platformUrl,caption,format,priceDisplay,availability,publisher,shippingDetails,deliveryEstimate,whatIsIncluded,isFree,freeDownloadUrl,deliveryDetails,purchaseUrl,affiliateUrl,disclosure,"imageUrl":image.asset->url,"imageAlt":image.alt}`;
-  const types = ['article', 'youtubeVideo', 'instagramReel', 'physicalBook', 'digitalProduct', 'affiliateProduct'];
+  const query = `*[_type in $types && slug.current == $slug && !(_id in path("drafts.**"))][0]{_id,_type,title,"slug":slug.current,description,category,author,publishedAt,body[]{...,_type == "image" => {"url":asset->url,alt}},platformUrl,caption,format,priceDisplay,availability,publisher,shippingDetails,deliveryEstimate,whatIsIncluded,isFree,freeDownloadUrl,deliveryDetails,purchaseUrl,affiliateUrl,disclosure,subject,level,curriculum,topics,meetingPlatform,sessionLength,totalHours,weekdays,timeStart,timeEnd,timeZone,scheduleNote,language,enquiryUrl,"imageUrl":image.asset->url,"imageAlt":image.alt}`;
+  const types = ['article', 'youtubeVideo', 'instagramReel', 'physicalBook', 'digitalProduct', 'affiliateProduct', 'course'];
 
   function node(tag, text, className) {
     const result = document.createElement(tag);
@@ -103,6 +103,18 @@
     if (item._type === 'affiliateProduct') {
       if (item.disclosure) root.append(node('p', item.disclosure, 'purchase-note'));
       addLink('View this product at the retailer', item.affiliateUrl, 'btn btn-primary', true);
+    }
+    if (item._type === 'course') {
+      const availability = item.availability || 'Accepting enquiries';
+      const schedule = [item.weekdays?.length && item.weekdays.join(', '), item.timeStart && item.timeEnd ? `${item.timeStart}–${item.timeEnd}` : item.scheduleNote || 'evening/night times confirmed by enquiry', item.timeZone].filter(Boolean).join(' · ');
+      for (const detail of [item.subject && `Subject: ${item.subject}`, item.level && `Student level: ${item.level}`, item.curriculum && `Curriculum: ${item.curriculum}`, item.format && `Format: ${item.format}`, item.meetingPlatform && `Online platform: ${item.meetingPlatform}`, item.sessionLength && `Session length: ${item.sessionLength}`, item.totalHours && `Course length: ${item.totalHours} hours`, schedule && `Weekday availability: ${schedule}`, item.language && `Teaching language: ${item.language}`, `Enrollment: ${availability}`].filter(Boolean)) root.append(node('p', detail));
+      if (item.topics?.length) {
+        root.append(node('h2', 'Topics covered'));
+        const list = node('ul');
+        for (const topic of item.topics) list.append(node('li', topic));
+        root.append(list);
+      }
+      addLink(item.priceDisplay || 'Enquire about this course', item.enquiryUrl || `mailto:thephysicsbeyond@gmail.com?subject=${encodeURIComponent(`Tuition enquiry: ${item.title}`)}`, 'btn btn-primary');
     }
     document.title = `${item.title} | The Physics Beyond`;
     document.querySelector('meta[name="description"]')?.setAttribute('content', item.description || 'Explore The Physics Beyond.');

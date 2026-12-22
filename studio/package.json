@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "sanity dev",
-    "deploy": "sanity deploy"
+    "deploy": "sanity deploy",
+    "publish:physics-courses": "sanity dataset import --missing --dataset production data/physics-courses.ndjson"
   },
   "dependencies": {
     "@sanity/icons": "^3.7.4",

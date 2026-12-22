@@ -10,5 +10,7 @@ export const structure: StructureResolver = (S) => S.list()
     S.divider(),
     S.listItem().title('Physical books').icon(BookIcon).child(S.documentTypeList('physicalBook').title('Physical books')),
     S.listItem().title('Digital products').icon(DownloadIcon).child(S.documentTypeList('digitalProduct').title('Digital products')),
-    S.listItem().title('Affiliate recommendations').icon(LinkIcon).child(S.documentTypeList('affiliateProduct').title('Affiliate recommendations'))
+    S.listItem().title('Affiliate recommendations').icon(LinkIcon).child(S.documentTypeList('affiliateProduct').title('Affiliate recommendations')),
+    S.divider(),
+    S.listItem().title('Courses & tuition').icon(BookIcon).child(S.documentTypeList('course').title('Courses & tuition'))
   ])

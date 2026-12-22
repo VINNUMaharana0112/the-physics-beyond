@@ -6,7 +6,7 @@
   if (!/^[a-z0-9-]+$/.test(projectId) || !/^[a-z0-9-]+$/.test(dataset)) return;
 
   const endpoint = `https://${projectId}.apicdn.sanity.io/v${apiVersion}/data/query/${encodeURIComponent(dataset)}`;
-  const query = `*[_type in $types && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc){_id,_type,title,"slug":slug.current,description,category,author,priceDisplay,isFree,freeDownloadUrl,platformUrl,affiliateUrl,disclosure,"imageUrl":image.asset->url,"imageAlt":image.alt}`;
+  const query = `*[_type in $types && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc){_id,_type,title,"slug":slug.current,description,category,author,priceDisplay,isFree,freeDownloadUrl,platformUrl,affiliateUrl,disclosure,subject,level,curriculum,format,meetingPlatform,sessionLength,totalHours,weekdays,timeStart,timeEnd,timeZone,scheduleNote,availability,language,enquiryUrl,"imageUrl":image.asset->url,"imageAlt":image.alt}`;
 
   const el = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -47,10 +47,15 @@
     const node = el('article', undefined, 'topic-card');
     const image = imageNode(item);
     if (image) node.append(image);
-    const labels = { youtubeVideo: 'YOUTUBE', instagramReel: 'INSTAGRAM', physicalBook: 'PRINTED BOOK', digitalProduct: 'DIGITAL PRODUCT', affiliateProduct: 'AFFILIATE RECOMMENDATION' };
-    node.append(el('span', item.category || labels[item._type] || 'THE PHYSICS BEYOND', 'category-tag'));
+    const labels = { youtubeVideo: 'YOUTUBE', instagramReel: 'INSTAGRAM', physicalBook: 'PRINTED BOOK', digitalProduct: 'DIGITAL PRODUCT', affiliateProduct: 'AFFILIATE RECOMMENDATION', course: 'LIVE ONLINE TUITION' };
+    node.append(el('span', item._type === 'course' ? (item.subject || labels.course) : (item.category || labels[item._type] || 'THE PHYSICS BEYOND'), 'category-tag'));
     node.append(el('h3', item.title));
     if (item.author) node.append(el('p', `By ${item.author}`));
+    if (item._type === 'course' && item.level) node.append(el('p', item.level));
+    if (item._type === 'course' && item.weekdays?.length) {
+      const schedule = [item.weekdays.join(', '), item.timeStart && item.timeEnd ? `${item.timeStart}–${item.timeEnd}` : item.scheduleNote, item.timeZone].filter(Boolean).join(' · ');
+      node.append(el('p', `Availability: ${schedule}`));
+    }
     if (item.description) node.append(el('p', item.description));
     if (item._type === 'affiliateProduct') {
       if (item.disclosure) node.append(el('p', item.disclosure, 'purchase-note'));
@@ -59,6 +64,14 @@
     } else if (item._type === 'youtubeVideo' || item._type === 'instagramReel') {
       const link = el('a', item._type === 'instagramReel' ? 'Watch on Instagram →' : 'Watch on YouTube →', 'text-link');
       if (newTab(link, item.platformUrl)) node.append(link);
+    } else if (item._type === 'course') {
+      if (item.priceDisplay && item.enquiryUrl) {
+        const priceLink = el('a', item.priceDisplay, 'text-link');
+        if (newTab(priceLink, item.enquiryUrl)) node.append(priceLink);
+      } else if (item.priceDisplay) node.append(el('p', item.priceDisplay, 'book-listing-price'));
+      const link = el('a', 'View course & enquire →', 'text-link');
+      link.href = entryUrl(item);
+      node.append(link);
     } else {
       if (item.priceDisplay) node.append(el('p', item.priceDisplay, 'book-listing-price'));
       const link = el('a', kind === 'articles' ? 'Read article →' : 'View details →', 'text-link');
@@ -90,4 +103,5 @@
   fill('[data-content-list="physical-books"]', ['physicalBook'], 'bookshelf').catch(() => {});
   fill('[data-content-list="digital-products"]', ['digitalProduct'], 'bookshelf').catch(() => {});
   fill('[data-content-list="affiliates"]', ['affiliateProduct'], 'affiliates').catch(() => {});
+  fill('[data-content-list="courses"]', ['course'], 'courses').catch(() => {});
 })();
