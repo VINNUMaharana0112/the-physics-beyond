@@ -24,7 +24,7 @@
   };
   const imageNode = (item) => {
     const src = safeHref(item.imageUrl);
-    const fallback = item._type === 'course' ? '/assets/courses/physics-illustration.svg' : '';
+    const fallback = item._type === 'course' && item.subject === 'Physics' ? '/assets/courses/physics-illustration.svg' : '';
     if (!src && !fallback) return null;
     const image = el('img');
     image.src = src || fallback;
