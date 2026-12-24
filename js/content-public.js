@@ -15,6 +15,7 @@
     return node;
   };
   const safeHref = (value) => {
+    if (typeof value !== 'string' || !value.trim()) return '';
     try {
       const url = new URL(value, window.location.origin);
       if (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === 'localhost')) return url.href;
@@ -23,9 +24,14 @@
   };
   const imageNode = (item) => {
     const src = safeHref(item.imageUrl);
-    if (!src) return null;
+    const fallback = item._type === 'course' ? '/assets/courses/physics-illustration.svg' : '';
+    if (!src && !fallback) return null;
     const image = el('img');
-    image.src = src;
+    image.src = src || fallback;
+    image.addEventListener('error', () => {
+      if (fallback && !image.src.endsWith(fallback)) image.src = fallback;
+      else image.remove();
+    }, { once: true });
     image.alt = item.imageAlt || item.title || '';
     image.loading = 'lazy';
     image.decoding = 'async';
